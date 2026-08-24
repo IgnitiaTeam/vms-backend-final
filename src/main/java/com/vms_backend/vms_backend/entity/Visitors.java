@@ -46,7 +46,7 @@ public class Visitors {
 
 	@Column(name = "mode_of_visit", length = 10)
     private String modeOfVisit;
-    @Column(name = "purpose_of_visit", length = 30)
+    @Column(name = "purpose_of_visit", length = 30, nullable= true)
     private String purposeOfVisit;
     
     

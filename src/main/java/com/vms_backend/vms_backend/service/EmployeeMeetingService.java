@@ -419,6 +419,8 @@
 
 package com.vms_backend.vms_backend.service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -607,221 +609,248 @@ public class EmployeeMeetingService {
     // ============================================================
 
     @Transactional
-    public String respondToInvitation(
-            String meetingId,
-            String mobileNo,
-            String action) {
+public String respondToInvitation(
+        String meetingId,
+        String mobileNo,
+        String action) {
 
-        EmployeeMeetingParticipant participant =
-                participantRepository
-                        .findByMeeting_MeetingIdAndParticipantMobile(
-                                Long.parseLong(meetingId),
-                                mobileNo)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Invalid or expired link"));
+    EmployeeMeetingParticipant participant =
+            participantRepository
+                    .findByMeeting_MeetingIdAndParticipantMobile(
+                            Long.parseLong(meetingId),
+                            mobileNo)
+                    .orElseThrow(() ->
+                            new RuntimeException(
+                                    "Invalid or expired link"));
 
-        // ========================================================
-        // CHECK ALREADY RESPONDED
-        // ========================================================
+    // ========================================================
+    // CHECK ALREADY RESPONDED
+    // ========================================================
 
-        if (participant.getStatus()
-                != ParticipantStatus.PENDING) {
+    if (participant.getStatus()
+            != ParticipantStatus.PENDING) {
 
-            return "You have already responded to this invitation";
-        }
+        return "You have already responded to this invitation";
+    }
 
-        // ========================================================
-        // APPROVE / REJECT
-        // ========================================================
+    // ========================================================
+    // APPROVE / REJECT
+    // ========================================================
 
-        if ("approve".equalsIgnoreCase(action)) {
+    if ("approve".equalsIgnoreCase(action)) {
 
-            participant.setStatus(
-                    ParticipantStatus.APPROVED);
+        participant.setStatus(
+                ParticipantStatus.APPROVED);
 
-        } else if ("reject".equalsIgnoreCase(action)) {
+    } else if ("reject".equalsIgnoreCase(action)) {
 
-            participant.setStatus(
-                    ParticipantStatus.REJECTED);
+        participant.setStatus(
+                ParticipantStatus.REJECTED);
 
-        } else {
+    } else {
 
-            throw new RuntimeException(
-                    "Invalid action");
-        }
+        throw new RuntimeException(
+                "Invalid action");
+    }
 
-        // ========================================================
-        // RESPONSE TIME
-        // ========================================================
+    // ========================================================
+    // RESPONSE TIME
+    // ========================================================
 
-        participant.setRespondedAt(LocalDateTime.now());
+    participant.setRespondedAt(LocalDateTime.now());
+
+    participantRepository.save(participant);
+
+    // ========================================================
+    // ORGANIZER
+    // ========================================================
+
+    Employee organizer =
+            participant.getMeeting().getEmployee();
+
+    String organizerName =
+            organizer != null
+                    ? organizer.getFirstName()
+                            + (
+                            organizer.getLastName() != null
+                                    && !organizer.getLastName().isBlank()
+                                    ? " " + organizer.getLastName()
+                                    : ""
+                    )
+                    : "";
+
+    String date =
+            participant.getMeeting()
+                    .getMeetingDate()
+                    .toString();
+
+    String time =
+            participant.getMeeting()
+                    .getMeetingTime()
+                    .toString();
+
+    boolean approved =
+            participant.getStatus()
+                    == ParticipantStatus.APPROVED;
+
+
+    // ========================================================
+    // APPROVED
+    // ========================================================
+
+    if (approved) {
+
+        // ----------------------------------------------------
+        // GENERATE DATE-WISE SEQUENTIAL PASS NUMBER
+        // ----------------------------------------------------
+
+        LocalDate meetingDate =
+                participant.getMeeting().getMeetingDate();
+
+        Integer maxSequence =
+                visitorMeetingRepository
+                        .findMaxPassSequenceByDate(meetingDate);
+
+        int nextSequence =
+                (maxSequence == null ? 0 : maxSequence) + 1;
+
+        String passNo = String.format(
+                "PASS-%s-%03d",
+                meetingDate.format(
+                        DateTimeFormatter.ofPattern("yyyyMMdd")),
+                nextSequence
+        );
+
+        // Save pass number in employee_meeting_participant
+        participant.setPassNo(passNo);
 
         participantRepository.save(participant);
 
-        // ========================================================
-        // ORGANIZER
-        // ========================================================
 
-        Employee organizer =
-                participant.getMeeting().getEmployee();
+        // ----------------------------------------------------
+        // COPY PARTICIPANT DATA INTO visitor_meetings
+        // ----------------------------------------------------
 
-        String organizerName =
-                organizer != null
-                        ? organizer.getFirstName()
-                                + (
-                                organizer.getLastName() != null
-                                        && !organizer.getLastName().isBlank()
-                                        ? " " + organizer.getLastName()
-                                        : ""
-                        )
-                        : "";
-
-        String date =
-                participant.getMeeting()
-                        .getMeetingDate()
-                        .toString();
-
-        String time =
-                participant.getMeeting()
-                        .getMeetingTime()
-                        .toString();
-
-        boolean approved =
-                participant.getStatus()
-                        == ParticipantStatus.APPROVED;
+        VisitorMeeting saved =
+                saveParticipantToVisitorMeeting(participant);
 
 
-        // ========================================================
-        // APPROVED
-        // ========================================================
+        // ====================================================
+        // ENCRYPT VISITOR MEETING ID
+        // ====================================================
 
-        if (approved) {
+        String payload =
+                saved.getMeetingId().toString();
 
-            // ----------------------------------------------------
-            // GENERATE DATE-WISE SEQUENTIAL PASS NUMBER
-            // Format:
-            // PASS-20260824-001
-            // PASS-20260824-002
-            // PASS-20260825-001
-            // ----------------------------------------------------
+        String encryptedToken;
 
-            LocalDate meetingDate =
-                    participant.getMeeting().getMeetingDate();
+        try {
 
-            Integer maxSequence =
-                    visitorMeetingRepository
-                            .findMaxPassSequenceByDate(meetingDate);
+            encryptedToken =
+                    encryptionService.encrypt(payload);
 
-            int nextSequence =
-                    (maxSequence == null ? 0 : maxSequence) + 1;
+        } catch (Exception e) {
 
-            String passNo = String.format(
-                    "PASS-%s-%03d",
-                    meetingDate.format(
-                            DateTimeFormatter.ofPattern("yyyyMMdd")),
-                    nextSequence
-            );
-
-            // Save pass number in employee_meeting_participant
-            participant.setPassNo(passNo);
-
-            participantRepository.save(participant);
-
-
-            // ----------------------------------------------------
-            // COPY ALL PARTICIPANT DATA INTO visitor_meetings
-            // ----------------------------------------------------
-
-            saveParticipantToVisitorMeeting(participant);
-
-
-            // ----------------------------------------------------
-            // PASS LINK
-            // ----------------------------------------------------
-
-            String passLink =
-                    frontendUrl
-                            + "/visitor-pass?meetingId="
-                            + meetingId
-                            + "&mobileNo="
-                            + mobileNo;
-
-
-            // ----------------------------------------------------
-            // EMAIL TO ORGANIZER
-            // ----------------------------------------------------
-
-            if (organizer != null
-                    && organizer.getEmailId() != null
-                    && !organizer.getEmailId().isBlank()) {
-
-            	resendEmailService.sendVisitorStatusEmail(
-                        organizer.getEmailId(),
-                        organizerName,
-                        participant.getParticipantName(),
-                        "Pass Generated",
-                        "#16a34a",
-                        date,
-                        time,
-                        participant.getParticipantName()
-                                + " has confirmed attendance "
-                                + "and generated a pass for \""
-                                + participant.getMeeting()
-                                        .getMeetingTitle()
-                                + "\".",
-                        passLink
-                );
-            }
-
-
-            // ----------------------------------------------------
-            // EMAIL TO PARTICIPANT
-            // ----------------------------------------------------
-
-            resendEmailService.sendHostApprovedEmail(
-                    participant.getParticipantEmail(),
-                    organizerName,
-                    participant.getParticipantName(),
-                    date,
-                    time,
-                    passNo,
-                    passLink
-            );
-
-
-        } else {
-
-            // ====================================================
-            // REJECTED
-            // ====================================================
-
-            if (organizer != null
-                    && organizer.getEmailId() != null
-                    && !organizer.getEmailId().isBlank()) {
-
-            	resendEmailService.sendVisitorStatusEmail(
-                        organizer.getEmailId(),
-                        organizerName,
-                        participant.getParticipantName(),
-                        "Rejected",
-                        "#dc2626",
-                        date,
-                        time,
-                        participant.getParticipantName()
-                                + " has rejected the meeting \""
-                                + participant.getMeeting()
-                                        .getMeetingTitle()
-                                + "\".",
-                        null
-                );
-            }
+            throw new RuntimeException(
+                    "Failed to encrypt visitor pass token",
+                    e);
         }
 
-        return approved
-                ? "Pass generated. Thank you for confirming your attendance."
-                : "You have declined the meeting";
+
+        // ====================================================
+        // VISITOR PASS LINK
+        //
+        // Example:
+        // https://your-frontend.com/visitor-pass/
+        // eyJhbGciOi...
+        // ====================================================
+
+        String passLink =
+                frontendUrl
+                        + "/visitor-pass/"
+                        + URLEncoder.encode(
+                                encryptedToken,
+                                StandardCharsets.UTF_8
+                        );
+
+        System.out.println(
+                "Visitor Pass Link ===== " + passLink);
+
+
+        // ----------------------------------------------------
+        // EMAIL TO ORGANIZER
+        // ----------------------------------------------------
+
+        if (organizer != null
+                && organizer.getEmailId() != null
+                && !organizer.getEmailId().isBlank()) {
+
+            resendEmailService.sendVisitorStatusEmail(
+                    organizer.getEmailId(),
+                    organizerName,
+                    participant.getParticipantName(),
+                    "Pass Generated",
+                    "#16a34a",
+                    date,
+                    time,
+                    participant.getParticipantName()
+                            + " has confirmed attendance "
+                            + "and generated a pass for \""
+                            + participant.getMeeting()
+                                    .getMeetingTitle()
+                            + "\".",
+                    passLink
+            );
+        }
+
+
+        // ----------------------------------------------------
+        // EMAIL TO PARTICIPANT
+        // ----------------------------------------------------
+
+        resendEmailService.sendHostApprovedEmail(
+                participant.getParticipantEmail(),
+                organizerName,
+                participant.getParticipantName(),
+                date,
+                time,
+                passNo,
+                passLink
+        );
+
+
+    } else {
+
+        // ====================================================
+        // REJECTED
+        // ====================================================
+
+        if (organizer != null
+                && organizer.getEmailId() != null
+                && !organizer.getEmailId().isBlank()) {
+
+            resendEmailService.sendVisitorStatusEmail(
+                    organizer.getEmailId(),
+                    organizerName,
+                    participant.getParticipantName(),
+                    "Rejected",
+                    "#dc2626",
+                    date,
+                    time,
+                    participant.getParticipantName()
+                            + " has rejected the meeting \""
+                            + participant.getMeeting()
+                                    .getMeetingTitle()
+                            + "\".",
+                    null
+            );
+        }
     }
+
+    return approved
+            ? "Pass generated. Thank you for confirming your attendance."
+            : "You have declined the meeting";
+}
 
 
     // ============================================================
