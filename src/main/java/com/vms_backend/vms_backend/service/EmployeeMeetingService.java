@@ -794,7 +794,7 @@ public String respondToInvitation(
                     date,
                     time,
                     participant.getParticipantName()
-                            + " has confirmed attendance "
+                            + " has confirmed his/her availability "
                             + "and generated a pass for \""
                             + participant.getMeeting()
                                     .getMeetingTitle()
@@ -848,7 +848,7 @@ public String respondToInvitation(
     }
 
     return approved
-            ? "Pass generated. Thank you for confirming your attendance."
+            ? "Pass generated. Thank you for confirming your availability."
             : "You have declined the meeting";
 }
 
@@ -1168,7 +1168,7 @@ public String respondToInvitation(
                                 .toString())
                 .hostName(hostName)
                 .qrCode(qrCode)
-                .photo(participant.getPhoto())
+//                .photo(participant.getPhoto())
                 .build();
     }
 
