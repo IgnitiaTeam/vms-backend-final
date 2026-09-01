@@ -15,7 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vms_backend.vms_backend.dto.VisitorPassResponse;
-import com.vms_backend.vms_backend.entity.Visitors;
+import com.vms_backend.vms_backend.entity.VisitorMeeting;
+import com.vms_backend.vms_backend.repository.VisitorMeetingRepository;
 import com.vms_backend.vms_backend.repository.VisitorRepository;
 import com.vms_backend.vms_backend.service.EncryptionService;
 import com.vms_backend.vms_backend.service.VisitorPassService;
@@ -32,6 +33,7 @@ public class VisitorPassController {
     private final VisitorRepository visitorRepository;
     
     private final EncryptionService encryptionService;
+    private final VisitorMeetingRepository visitorMeetingRepository;
    /*  =========================================================
      GET VISITOR PASS
     ========================================================= */
@@ -71,22 +73,37 @@ public class VisitorPassController {
             @PathVariable String mobileNo) {
 
         try {
+        	VisitorMeeting visitor =
+        	        visitorMeetingRepository.findFirstByMobileNoOrderByMeetingIdDesc(mobileNo)
+        	                .orElseThrow(() ->
+        	                        new RuntimeException(
+        	                                "Visitor not found"
+        	                        )
+        	                );
 
-            Visitors visitor =
-                    visitorRepository.findById(mobileNo)
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "Visitor not found"
-                                    )
-                            );
 
+        	// -------------------------------------------------
+        	// Photo path stored in database
+        	// -------------------------------------------------
 
-            // -------------------------------------------------
-            // Photo path stored in database
-            // -------------------------------------------------
+        	String photoPath =
+        	        visitor.getPhoto();
 
-            String photoPath =
-                    visitor.getPhoto();
+//            Visitors visitor =
+//                    visitorRepository.findById(mobileNo)
+//                            .orElseThrow(() ->
+//                                    new RuntimeException(
+//                                            "Visitor not found"
+//                                    )
+//                            );
+//
+//
+//            // -------------------------------------------------
+//            // Photo path stored in database
+//            // -------------------------------------------------
+//
+//            String photoPath =
+//                    visitor.getPhoto();
 
 
             if (photoPath == null ||

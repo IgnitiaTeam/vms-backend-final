@@ -4,6 +4,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import com.resend.Resend;
@@ -11,6 +13,7 @@ import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
 import com.resend.services.emails.model.CreateEmailResponse;
 
+import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -19,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ResendEmailService {
 
+	private final JavaMailSender mailSender;
     private final Resend resend;
     private final EncryptionService encryptionService;
 
@@ -451,55 +455,148 @@ public class ResendEmailService {
      *
      * This matches the original EmailService implementation.
      */
-    public void sendParticipantInviteEmail(
-            String to,
-            String participantName,
-            String organizerName,
-            String organizerDesignation,
-            String date,
-            String time,
-            String purpose,
-            String venue,
-            String meetingId,
-            String mobileNo) {
+//    public void sendParticipantInviteEmail(
+//            String to,
+//            String participantName,
+//            String organizerName,
+//            String organizerDesignation,
+//            String date,
+//            String time,
+//            String purpose,
+//            String venue,
+//            String meetingId,
+//            String mobileNo) {
+//
+//        if (to == null || to.isBlank()) {
+//            return;
+//        }
+//
+//        String approveUrl =
+//                backendUrl
+//                        + "/api/employee-meetings/participant-response/action"
+//                        + "?meetingId=" + meetingId
+//                        + "&mobileNo=" + mobileNo
+//                        + "&action=approve";
+//
+//        String rejectUrl =
+//                backendUrl
+//                        + "/api/employee-meetings/participant-response/action"
+//                        + "?meetingId=" + meetingId
+//                        + "&mobileNo=" + mobileNo
+//                        + "&action=reject";
+//
+//        String html =
+//                buildParticipantInviteHtml(
+//                        participantName,
+//                        organizerName,
+//                        organizerDesignation,
+//                        date,
+//                        time,
+//                        purpose,
+//                        venue,
+//                        approveUrl,
+//                        rejectUrl
+//                );
+//
+//        sendEmail(
+//                to,
+//                "Meeting Scheduling Request",
+//                html
+//        );
+//
+public void sendParticipantInviteEmail(String to, String participantName, String organizerName,
+        String organizerDesignation, String date, String time,
+        String purpose, String venue, String meetingId, String participantId, String mobileNo) {
+    if (to == null || to.isBlank()) return;
 
-        if (to == null || to.isBlank()) {
-            return;
-        }
+    // Take Selfie -> frontend selfie-capture page (participant-selfie component)
+    String selfieUrl = frontendUrl + "/participant-selfie?participantId=" + participantId;
 
-        String approveUrl =
-                backendUrl
-                        + "/api/employee-meetings/participant-response/action"
-                        + "?meetingId=" + meetingId
-                        + "&mobileNo=" + mobileNo
-                        + "&action=approve";
+    // Available / Not Available -> backend action endpoint (GET, hits respondViaEmail controller method)
+    String approveUrl = backendUrl + "/api/employee-meetings/participant-response/action"
+            + "?meetingId=" + meetingId + "&mobileNo=" + mobileNo + "&action=approve";
+    String rejectUrl = backendUrl + "/api/employee-meetings/participant-response/action"
+            + "?meetingId=" + meetingId + "&mobileNo=" + mobileNo + "&action=reject";
 
-        String rejectUrl =
-                backendUrl
-                        + "/api/employee-meetings/participant-response/action"
-                        + "?meetingId=" + meetingId
-                        + "&mobileNo=" + mobileNo
-                        + "&action=reject";
+    String html = buildParticipantInviteHtml(participantName, organizerName, organizerDesignation,
+            date, time, purpose, venue, selfieUrl, approveUrl, rejectUrl);
 
-        String html =
-                buildParticipantInviteHtml(
-                        participantName,
-                        organizerName,
-                        organizerDesignation,
-                        date,
-                        time,
-                        purpose,
-                        venue,
-                        approveUrl,
-                        rejectUrl
-                );
-
-        sendEmail(
-                to,
-                "Meeting Scheduling Request",
-                html
-        );
+    try {
+        MimeMessage mime = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(mime, false, "UTF-8");
+        helper.setFrom(fromAddress);
+        helper.setTo(to);
+        helper.setSubject("Meeting Scheduling Request");
+        helper.setText(html, true);
+        mailSender.send(mime);
+    } catch (Exception e) {
+        System.err.println("Failed to send participant invite email to " + to + ": " + e.getMessage());
+        e.printStackTrace();
     }
+}
+
+private String buildParticipantInviteHtml(String participantName, String organizerName, String organizerDesignation,
+        String date, String time, String purpose, String venue,
+        String selfieUrl, String approveUrl, String rejectUrl) {
+
+    String chairedBy = organizerName
+            + (organizerDesignation != null && !organizerDesignation.isBlank()
+            ? " (" + organizerDesignation + ")" : "");
+
+    return """
+        <!DOCTYPE html>
+        <html>
+        <body style="margin:0; padding:0; background-color:#f4f4f7; font-family:'Segoe UI', Arial, sans-serif;">
+
+        <p>Dear <b>%s</b>,</p>
+
+        <p>You have been requested to attend a meeting. Please find the details below:</p>
+
+        <p>
+        <b>Hosted by:</b> %s<br>
+        <b>Chaired by:</b> %s<br>
+        <b>Venue:</b> %s<br>
+        <b>Date:</b> %s<br>
+        <b>Time:</b> %s<br>
+        <b>Purpose:</b> %s
+        </p>
+
+        <p style="margin-top:16px;">
+        <a href="%s" style="display:inline-block; background:#2563eb; color:#ffffff;
+        font-weight:600; text-decoration:none; padding:12px 28px; border-radius:6px;">
+        📷 Take Selfie
+        </a>
+        </p>
+
+        <p style="margin-top:20px;">Please confirm your availability:</p>
+
+        <p style="margin-top:8px;">
+        <a href="%s" style="display:inline-block; background:#16a34a; color:#ffffff;
+        font-weight:600; text-decoration:none; padding:10px 22px; border-radius:6px; margin-right:10px;">
+        ✓ Available
+        </a>
+        <a href="%s" style="display:inline-block; background:#dc2626; color:#ffffff;
+        font-weight:600; text-decoration:none; padding:10px 22px; border-radius:6px;">
+        ✗ Not Available
+        </a>
+        </p>
+
+        <p style="margin-top:24px;">
+        Regards,<br>
+        <b>Visitor Management System</b>
+        </p>
+
+        </body>
+        </html>
+        """.formatted(
+        participantName, organizerName, chairedBy,
+        venue != null && !venue.isBlank() ? venue : "-",
+        date, time,
+        purpose != null && !purpose.isBlank() ? purpose : "-",
+        selfieUrl, approveUrl, rejectUrl
+        );
+	} 
+
 
 
     /**

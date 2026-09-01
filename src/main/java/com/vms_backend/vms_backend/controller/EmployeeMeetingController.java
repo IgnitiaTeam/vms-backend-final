@@ -205,6 +205,50 @@ public class EmployeeMeetingController {
         }
     }
     
+    @GetMapping("/participant-response/by-participant-id")
+    public ResponseEntity<?> getParticipantDetailsById(
+            @RequestParam Long participantId) {
+        try {
+            return ResponseEntity.ok(
+                    employeeMeetingService.getParticipantDetailsById(participantId));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new MeetingResponse(false, e.getMessage()));
+        }
+    }
+    @GetMapping("/participant-selfie/photo")
+    public ResponseEntity<?> getSavedPhotoBase64(@RequestParam String participantId) {
+        try {
+            String base64 = employeeMeetingService.getParticipantPhotoBase64(participantId);
+            if (base64 == null) {
+                return ResponseEntity.ok(Map.of("photo", (Object) null));
+            }
+            return ResponseEntity.ok(Map.of("photo", "data:image/jpeg;base64," + base64));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new MeetingResponse(false, e.getMessage()));
+        }
+    }
+    @PostMapping("/participant-selfie/save")
+    public ResponseEntity<String> saveParticipantSelfie(
+            @RequestBody ParticipantSelfieSaveRequest req) {
+        try {
+            employeeMeetingService.saveParticipantPhoto(req.getParticipantId(), req.getPhoto());
+            return ResponseEntity.ok("Photo saved successfully");
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Unable to save photo");
+        }
+    }
+    
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ParticipantSelfieSaveRequest {
+        private String participantId;
+        private String photo;
+    }
+    
 }
 //package com.vms_backend.vms_backend.controller;
 //

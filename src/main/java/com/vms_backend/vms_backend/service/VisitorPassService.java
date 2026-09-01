@@ -209,7 +209,6 @@ public class VisitorPassService {
                 .company(
                         visitor.getOrganisation()
                 )
-
                 .address(
                         visitor.getAddress()
                 )
@@ -219,8 +218,20 @@ public class VisitorPassService {
                 )
 
                 .photo(
-                        visitor.getPhoto()
+                        meeting.getPhoto()
                 )
+
+//                .address(
+//                        visitor.getAddress()
+//                )
+//
+//                .purpose(
+//                        visitor.getPurposeOfVisit()
+//                )
+//
+//                .photo(
+//                        visitor.getPhoto()
+//                )
 
                 // =========================
                 // DATE
