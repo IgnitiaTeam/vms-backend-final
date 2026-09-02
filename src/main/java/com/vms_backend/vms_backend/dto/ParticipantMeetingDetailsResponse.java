@@ -9,8 +9,15 @@ public class ParticipantMeetingDetailsResponse {
     private String meetingDate;
     private String meetingTime;
     private String status;
+    private String meetingId;
 
-    public String getParticipantName() { return participantName; }
+    public String getMeetingId() {
+		return meetingId;
+	}
+	public void setMeetingId(String meetingId) {
+		this.meetingId = meetingId;
+	}
+	public String getParticipantName() { return participantName; }
     public void setParticipantName(String v) { this.participantName = v; }
     public String getParticipantEmail() { return participantEmail; }
     public void setParticipantEmail(String v) { this.participantEmail = v; }

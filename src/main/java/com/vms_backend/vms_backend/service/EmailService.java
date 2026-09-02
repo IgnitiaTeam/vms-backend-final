@@ -809,100 +809,98 @@ sendMeetingStatusEmail(to, visitorName, hostName, statusLabel, statusColor,
   //monika 21 scheudle page
     /** Sends the participant a meeting invite with a plain link (no token) to review and respond. */
     /** Sends the participant a meeting invite with Available/Not Available action buttons directly in the email. */
-    public void sendParticipantInviteEmail(String to, String participantName, String organizerName,
+   public void sendParticipantInviteEmail(String to, String participantName, String organizerName,
             String organizerDesignation, String date, String time,
-            String purpose, String venue, String meetingId, String mobileNo) {
-if (to == null || to.isBlank()) return;
+            String purpose, String venue, String meetingId, String participantId, String mobileNo) {
+        if (to == null || to.isBlank()) return;
 
-String approveUrl = backendUrl
-+ "/api/employee-meetings/participant-response/action?meetingId=" + meetingId
-+ "&mobileNo=" + mobileNo + "&action=approve";
+        // Take Selfie -> frontend selfie-capture page (participant-selfie component)
+        String selfieUrl = frontendUrl + "/participant-selfie?participantId=" + participantId;
 
-String rejectUrl = backendUrl
-+ "/api/employee-meetings/participant-response/action?meetingId=" + meetingId
-+ "&mobileNo=" + mobileNo + "&action=reject";
+        // Available / Not Available -> backend action endpoint (GET, hits respondViaEmail controller method)
+        String approveUrl = backendUrl + "/api/employee-meetings/participant-response/action"
+                + "?meetingId=" + meetingId + "&mobileNo=" + mobileNo + "&action=approve";
+        String rejectUrl = backendUrl + "/api/employee-meetings/participant-response/action"
+                + "?meetingId=" + meetingId + "&mobileNo=" + mobileNo + "&action=reject";
 
-String html = buildParticipantInviteHtml(participantName, organizerName, organizerDesignation,
-date, time, purpose, venue, approveUrl, rejectUrl);
+        String html = buildParticipantInviteHtml(participantName, organizerName, organizerDesignation,
+                date, time, purpose, venue, selfieUrl, approveUrl, rejectUrl);
 
-try {
-MimeMessage mime = mailSender.createMimeMessage();
-MimeMessageHelper helper = new MimeMessageHelper(mime, false, "UTF-8");
-helper.setFrom(fromAddress);
-helper.setTo(to);
-helper.setSubject("Meeting Scheduling Request");
-helper.setText(html, true);
-mailSender.send(mime);
-} catch (Exception e) {
-System.err.println("Failed to send participant invite email to " + to + ": " + e.getMessage());
-e.printStackTrace();
-}
-}
+        try {
+            MimeMessage mime = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(mime, false, "UTF-8");
+            helper.setFrom(fromAddress);
+            helper.setTo(to);
+            helper.setSubject("Meeting Scheduling Request");
+            helper.setText(html, true);
+            mailSender.send(mime);
+        } catch (Exception e) {
+            System.err.println("Failed to send participant invite email to " + to + ": " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 
-private String buildParticipantInviteHtml(String participantName, String organizerName, String organizerDesignation,
-                String date, String time, String purpose, String venue,
-                String approveUrl, String rejectUrl) {
+    private String buildParticipantInviteHtml(String participantName, String organizerName, String organizerDesignation,
+            String date, String time, String purpose, String venue,
+            String selfieUrl, String approveUrl, String rejectUrl) {
 
-String chairedBy = organizerName
-+ (organizerDesignation != null && !organizerDesignation.isBlank()
-? " (" + organizerDesignation + ")" : "");
+        String chairedBy = organizerName
+                + (organizerDesignation != null && !organizerDesignation.isBlank()
+                ? " (" + organizerDesignation + ")" : "");
 
-return """
-<!DOCTYPE html>
-<html>
-<body style="margin:0; padding:0; background-color:#f4f4f7; font-family:'Segoe UI', Arial, sans-serif;">
+        return """
+            <!DOCTYPE html>
+            <html>
+            <body style="margin:0; padding:0; background-color:#f4f4f7; font-family:'Segoe UI', Arial, sans-serif;">
 
-<p>Dear <b>%s</b>,</p>
+            <p>Dear <b>%s</b>,</p>
 
-<p>You have been requested to attend a meeting. Please find the details below:</p>
+            <p>You have been requested to attend a meeting. Please find the details below:</p>
 
-<p>
-<b>Hosted by:</b> %s<br>
-<b>Chaired by:</b> %s<br>
-<b>Venue:</b> %s<br>
-<b>Date:</b> %s<br>
-<b>Time:</b> %s<br>
-<b>Purpose:</b> %s
-</p>
+            <p>
+            <b>Hosted by:</b> %s<br>
+            <b>Chaired by:</b> %s<br>
+            <b>Venue:</b> %s<br>
+            <b>Date:</b> %s<br>
+            <b>Time:</b> %s<br>
+            <b>Purpose:</b> %s
+            </p>
 
-<p>Please confirm your availability:</p>
+            <p style="margin-top:16px;">
+            <a href="%s" style="display:inline-block; background:#2563eb; color:#ffffff;
+            font-weight:600; text-decoration:none; padding:12px 28px; border-radius:6px;">
+            📷 Take Selfie
+            </a>
+            </p>
 
-<table cellpadding="0" cellspacing="0" style="margin-top:12px;">
-<tr>
-<td style="padding-right:12px;">
-<a href="%s" style="display:inline-block; background:#16a34a; color:#ffffff;
-font-weight:600; text-decoration:none; padding:12px 28px; border-radius:6px;">
-✓ Available
-</a>
-</td>
-<td>
-<a href="%s" style="display:inline-block; background:#dc2626; color:#ffffff;
-font-weight:600; text-decoration:none; padding:12px 28px; border-radius:6px;">
-✕ Not Available
-</a>
-</td>
-</tr>
-</table>
+            <p style="margin-top:20px;">Please confirm your availability:</p>
 
-<p style="margin-top:24px;">
-Regards,<br>
-<b>Visitor Management System</b>
-</p>
+            <p style="margin-top:8px;">
+            <a href="%s" style="display:inline-block; background:#16a34a; color:#ffffff;
+            font-weight:600; text-decoration:none; padding:10px 22px; border-radius:6px; margin-right:10px;">
+            ✓ Available
+            </a>
+            <a href="%s" style="display:inline-block; background:#dc2626; color:#ffffff;
+            font-weight:600; text-decoration:none; padding:10px 22px; border-radius:6px;">
+            ✗ Not Available
+            </a>
+            </p>
 
-</body>
-</html>
-""".formatted(
-participantName,
-organizerName,
-chairedBy,
-venue != null && !venue.isBlank() ? venue : "-",
-date,
-time,
-purpose != null && !purpose.isBlank() ? purpose : "-",
-approveUrl,
-rejectUrl
-);
-}
+            <p style="margin-top:24px;">
+            Regards,<br>
+            <b>Visitor Management System</b>
+            </p>
+
+            </body>
+            </html>
+            """.formatted(
+            participantName, organizerName, chairedBy,
+            venue != null && !venue.isBlank() ? venue : "-",
+            date, time,
+            purpose != null && !purpose.isBlank() ? purpose : "-",
+            selfieUrl, approveUrl, rejectUrl
+            );
+    }
     
     
     public void sendHostApprovedEmail(

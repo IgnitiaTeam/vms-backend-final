@@ -457,8 +457,8 @@ public class EmployeeMeetingService {
     private final EmployeeRepository employeeRepository;
     private final EmployeeMeetingParticipantRepository participantRepository;
     private final VisitorMeetingRepository visitorMeetingRepository;
-//    private final EmailService emailService;
-    private final ResendEmailService resendEmailService;
+    private final EmailService emailService;
+//    private final ResendEmailService resendEmailService;
     
     private final EncryptionService encryptionService;
     private final QrCodeService qrCodeService;
@@ -586,7 +586,7 @@ public class EmployeeMeetingService {
         for (EmployeeMeetingParticipant participant
                 : meeting.getParticipants()) {
 
-        	resendEmailService.sendParticipantInviteEmail(
+        	emailService.sendParticipantInviteEmail(
                     participant.getParticipantEmail(),
                     participant.getParticipantName(),
                     organizerName,
@@ -596,6 +596,7 @@ public class EmployeeMeetingService {
                     request.getMeetingPurpose(),
                     request.getVenue(),
                     meeting.getMeetingId().toString(),
+                    participant.getParticipantId().toString(),
                     participant.getParticipantMobile()
             );
         }
@@ -785,7 +786,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-            resendEmailService.sendVisitorStatusEmail(
+        	emailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
@@ -808,7 +809,7 @@ public String respondToInvitation(
         // EMAIL TO PARTICIPANT
         // ----------------------------------------------------
 
-        resendEmailService.sendHostApprovedEmail(
+        emailService.sendHostApprovedEmail(
                 participant.getParticipantEmail(),
                 organizerName,
                 participant.getParticipantName(),
@@ -829,7 +830,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-            resendEmailService.sendVisitorStatusEmail(
+        	emailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
@@ -1341,4 +1342,100 @@ public String respondToInvitation(
                 })
                 .collect(Collectors.toList());
     }
+    
+    public ParticipantMeetingDetailsResponse getParticipantDetailsById(
+            Long participantId) {
+
+        EmployeeMeetingParticipant participant =
+                participantRepository
+                        .findById(participantId)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Invalid or expired link"));
+
+        Employee organizer =
+                participant.getMeeting().getEmployee();
+
+        String organizerName =
+                organizer.getFirstName();
+
+        if (organizer.getLastName() != null
+                && !organizer.getLastName().trim().isEmpty()) {
+
+            organizerName += " " + organizer.getLastName();
+        }
+
+        ParticipantMeetingDetailsResponse res =
+                new ParticipantMeetingDetailsResponse();
+
+        res.setParticipantName(participant.getParticipantName());
+        res.setParticipantEmail(participant.getParticipantEmail());
+        res.setParticipantMobile(participant.getParticipantMobile());
+        res.setOrganizerName(organizerName);
+        res.setMeetingTitle(participant.getMeeting().getMeetingTitle());
+        res.setMeetingDate(participant.getMeeting().getMeetingDate().toString());
+        res.setMeetingTime(participant.getMeeting().getMeetingTime().toString());
+        res.setStatus(participant.getStatus().name());
+
+        // NEW field — frontend needs the real EmployeeMeeting id
+        // to call the existing /participant-response/submit endpoint
+        res.setMeetingId(
+                participant.getMeeting().getMeetingId().toString());
+
+        return res;
+    }
+   //////////////////////////////////////////////////////////////////////////////////////////////////////
+    public String getParticipantPhotoBase64(String participantId) {
+           EmployeeMeetingParticipant participant =
+                   participantRepository.findById(Long.parseLong(participantId))
+                           .orElseThrow(() -> new RuntimeException("Invalid link"));
+
+           String photoPath = participant.getPhoto();
+           if (photoPath == null || photoPath.isBlank()) {
+               return null;
+           }
+
+           try {
+               java.nio.file.Path path = java.nio.file.Paths.get(photoPath);
+               if (!java.nio.file.Files.exists(path)) {
+                   return null;
+               }
+               byte[] bytes = java.nio.file.Files.readAllBytes(path);
+               return java.util.Base64.getEncoder().encodeToString(bytes);
+           } catch (Exception e) {
+               return null;
+           }
+       }
+   	//////////////////////////////////////////////////////////////
+   	  @Transactional
+       public void saveParticipantPhoto(String participantId, String photoBase64) {
+           if (photoBase64 == null || photoBase64.isBlank()) {
+               throw new RuntimeException("No photo provided");
+           }
+
+           EmployeeMeetingParticipant participant =
+                   participantRepository.findById(Long.parseLong(participantId))
+                           .orElseThrow(() -> new RuntimeException("Invalid link"));
+
+           try {
+               String base64Data = photoBase64.contains(",")
+                       ? photoBase64.substring(photoBase64.indexOf(",") + 1)
+                       : photoBase64;
+
+               byte[] bytes = java.util.Base64.getDecoder().decode(base64Data);
+
+               String uploadDir = "D:\\uploadings\\participant-photos\\";
+               java.nio.file.Files.createDirectories(java.nio.file.Paths.get(uploadDir));
+
+               String fileName = "participant_" + participantId + "_" + System.currentTimeMillis() + ".jpg";
+               java.nio.file.Path filePath = java.nio.file.Paths.get(uploadDir + fileName);
+               java.nio.file.Files.write(filePath, bytes);
+
+               participant.setPhoto(filePath.toString());
+               participantRepository.save(participant);
+
+           } catch (Exception e) {
+               throw new RuntimeException("Failed to save photo: " + e.getMessage());
+           }
+       }
 }

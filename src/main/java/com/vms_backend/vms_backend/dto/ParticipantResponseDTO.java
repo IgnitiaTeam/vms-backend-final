@@ -11,6 +11,7 @@ public class ParticipantResponseDTO {
     private String meetingId;
     private String mobileNo;
     private String action; // "approve" or "reject"
+    private String photo;
 }
 //package com.vms_backend.vms_backend.dto;
 //
