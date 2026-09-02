@@ -521,18 +521,11 @@ public void sendParticipantInviteEmail(String to, String participantName, String
     String html = buildParticipantInviteHtml(participantName, organizerName, organizerDesignation,
             date, time, purpose, venue, selfieUrl, approveUrl, rejectUrl);
 
-    try {
-        MimeMessage mime = mailSender.createMimeMessage();
-        MimeMessageHelper helper = new MimeMessageHelper(mime, false, "UTF-8");
-        helper.setFrom(fromAddress);
-        helper.setTo(to);
-        helper.setSubject("Meeting Scheduling Request");
-        helper.setText(html, true);
-        mailSender.send(mime);
-    } catch (Exception e) {
-        System.err.println("Failed to send participant invite email to " + to + ": " + e.getMessage());
-        e.printStackTrace();
-    }
+    sendEmail(
+            to,
+            "Meeting Scheduling Request",
+            html
+    );
 }
 
 private String buildParticipantInviteHtml(String participantName, String organizerName, String organizerDesignation,
