@@ -457,8 +457,8 @@ public class EmployeeMeetingService {
     private final EmployeeRepository employeeRepository;
     private final EmployeeMeetingParticipantRepository participantRepository;
     private final VisitorMeetingRepository visitorMeetingRepository;
-    private final EmailService emailService;
-//    private final ResendEmailService resendEmailService;
+//    private final EmailService emailService;
+    private final ResendEmailService resendEmailService;
     
     private final EncryptionService encryptionService;
     private final QrCodeService qrCodeService;
@@ -586,7 +586,7 @@ public class EmployeeMeetingService {
         for (EmployeeMeetingParticipant participant
                 : meeting.getParticipants()) {
 
-        	emailService.sendParticipantInviteEmail(
+        	resendEmailService.sendParticipantInviteEmail(
                     participant.getParticipantEmail(),
                     participant.getParticipantName(),
                     organizerName,
@@ -786,7 +786,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-        	emailService.sendVisitorStatusEmail(
+        	resendEmailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
@@ -809,7 +809,7 @@ public String respondToInvitation(
         // EMAIL TO PARTICIPANT
         // ----------------------------------------------------
 
-        emailService.sendHostApprovedEmail(
+        resendEmailService.sendHostApprovedEmail(
                 participant.getParticipantEmail(),
                 organizerName,
                 participant.getParticipantName(),
@@ -830,7 +830,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-        	emailService.sendVisitorStatusEmail(
+        	resendEmailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
