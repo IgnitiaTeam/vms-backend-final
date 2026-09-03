@@ -1408,34 +1408,46 @@ public String respondToInvitation(
        }
    	//////////////////////////////////////////////////////////////
    	  @Transactional
-       public void saveParticipantPhoto(String participantId, String photoBase64) {
-           if (photoBase64 == null || photoBase64.isBlank()) {
-               throw new RuntimeException("No photo provided");
-           }
+   	public void saveParticipantPhoto(String participantId, String photoBase64) {
+   	    if (photoBase64 == null || photoBase64.isBlank()) {
+   	        throw new RuntimeException("No photo provided");
+   	    }
 
-           EmployeeMeetingParticipant participant =
-                   participantRepository.findById(Long.parseLong(participantId))
-                           .orElseThrow(() -> new RuntimeException("Invalid link"));
+   	    EmployeeMeetingParticipant participant =
+   	            participantRepository.findById(Long.parseLong(participantId))
+   	                    .orElseThrow(() -> new RuntimeException("Invalid link"));
 
-           try {
-               String base64Data = photoBase64.contains(",")
-                       ? photoBase64.substring(photoBase64.indexOf(",") + 1)
-                       : photoBase64;
+   	    try {
+   	        String base64Data = photoBase64.contains(",")
+   	                ? photoBase64.substring(photoBase64.indexOf(",") + 1)
+   	                : photoBase64;
 
-               byte[] bytes = java.util.Base64.getDecoder().decode(base64Data);
+   	        byte[] bytes = java.util.Base64.getDecoder().decode(base64Data);
 
-               String uploadDir = "D:\\uploadings\\participant-photos\\";
-               java.nio.file.Files.createDirectories(java.nio.file.Paths.get(uploadDir));
+   	        String uploadDir = "D:\\uploadings\\participant-photos\\";
+   	        java.nio.file.Files.createDirectories(java.nio.file.Paths.get(uploadDir));
 
-               String fileName = "participant_" + participantId + "_" + System.currentTimeMillis() + ".jpg";
-               java.nio.file.Path filePath = java.nio.file.Paths.get(uploadDir + fileName);
-               java.nio.file.Files.write(filePath, bytes);
+   	        String fileName = "participant_" + participantId + "_" + System.currentTimeMillis() + ".jpg";
+   	        java.nio.file.Path filePath = java.nio.file.Paths.get(uploadDir + fileName);
+   	        java.nio.file.Files.write(filePath, bytes);
 
-               participant.setPhoto(filePath.toString());
-               participantRepository.save(participant);
+   	        String savedPath = filePath.toString();
 
-           } catch (Exception e) {
-               throw new RuntimeException("Failed to save photo: " + e.getMessage());
-           }
-       }
+   	        participant.setPhoto(savedPath);
+   	        participantRepository.save(participant);
+
+   	        // Propagate to visitor_meetings so an already-generated pass picks up the photo too
+   	        visitorMeetingRepository
+   	                .findFirstByEmployeeMeetingIdAndMobileNoOrderByMeetingIdDesc(
+   	                        participant.getMeeting().getMeetingId(),
+   	                        participant.getParticipantMobile())
+   	                .ifPresent(vm -> {
+   	                    vm.setPhoto(savedPath);
+   	                    visitorMeetingRepository.save(vm);
+   	                });
+
+   	    } catch (Exception e) {
+   	        throw new RuntimeException("Failed to save photo: " + e.getMessage());
+   	    }
+   	  }
 }

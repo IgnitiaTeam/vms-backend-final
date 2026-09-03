@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.vms_backend.vms_backend.dto.VisitorPassResponse;
+import com.vms_backend.vms_backend.entity.VisitorMeeting;
 import com.vms_backend.vms_backend.entity.Visitors;
+import com.vms_backend.vms_backend.repository.VisitorMeetingRepository;
 import com.vms_backend.vms_backend.repository.VisitorRepository;
 import com.vms_backend.vms_backend.service.EncryptionService;
 import com.vms_backend.vms_backend.service.VisitorPassService;
@@ -30,6 +32,8 @@ public class VisitorPassController {
     private final VisitorPassService visitorPassService;
 
     private final VisitorRepository visitorRepository;
+    
+    private final VisitorMeetingRepository visitorMeetingRepository;
     
     private final EncryptionService encryptionService;
    /*  =========================================================
@@ -72,96 +76,61 @@ public class VisitorPassController {
 
         try {
 
-            Visitors visitor =
-                    visitorRepository.findById(mobileNo)
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "Visitor not found"
-                                    )
-                            );
+            String photoPath = null;
 
+            VisitorMeeting meeting =
+                    visitorMeetingRepository
+                            .findFirstByMobileNoOrderByMeetingIdDesc(mobileNo)
+                            .orElse(null);
 
-            // -------------------------------------------------
-            // Photo path stored in database
-            // -------------------------------------------------
-
-            String photoPath =
-                    visitor.getPhoto();
-
-
-            if (photoPath == null ||
-                    photoPath.isBlank()) {
-
-                return ResponseEntity
-                        .notFound()
-                        .build();
+            if (meeting != null && meeting.getPhoto() != null && !meeting.getPhoto().isBlank()) {
+                photoPath = meeting.getPhoto();
             }
 
+            if (photoPath == null) {
+                Visitors visitor =
+                        visitorRepository.findById(mobileNo).orElse(null);
+
+                if (visitor != null && visitor.getPhoto() != null && !visitor.getPhoto().isBlank()) {
+                    photoPath = visitor.getPhoto();
+                }
+            }
+
+            if (photoPath == null || photoPath.isBlank()) {
+                return ResponseEntity.notFound().build();
+            }
 
             // -------------------------------------------------
-            // Read image from backend filesystem
+            // Normalize slashes before resolving on disk
             // -------------------------------------------------
 
-            Path path =
-                    Paths.get(photoPath);
+            String normalized = photoPath
+                    .replace("\\", "/")
+                    .replaceAll("/{2,}", "/");
 
+            Path path = Paths.get(normalized);
 
             if (!Files.exists(path)) {
-
-                return ResponseEntity
-                        .notFound()
-                        .build();
+                return ResponseEntity.notFound().build();
             }
 
+            byte[] imageBytes = Files.readAllBytes(path);
 
-            byte[] imageBytes =
-                    Files.readAllBytes(path);
-
-
-            // -------------------------------------------------
-            // Determine image type
-            // -------------------------------------------------
-
-            String contentType =
-                    Files.probeContentType(path);
-
-
+            String contentType = Files.probeContentType(path);
             if (contentType == null) {
-
-                contentType =
-                        MediaType.APPLICATION_OCTET_STREAM_VALUE;
+                contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
             }
 
-
-            // -------------------------------------------------
-            // Return image
-            // -------------------------------------------------
-
-            ByteArrayResource resource =
-                    new ByteArrayResource(imageBytes);
-
+            ByteArrayResource resource = new ByteArrayResource(imageBytes);
 
             return ResponseEntity.ok()
-
                     .header(
                             HttpHeaders.CONTENT_DISPOSITION,
-                            "inline; filename=\"" +
-                                    path.getFileName() +
-                                    "\""
+                            "inline; filename=\"" + path.getFileName() + "\""
                     )
-
-                    .contentType(
-                            MediaType.parseMediaType(
-                                    contentType
-                            )
-                    )
-
-                    .contentLength(
-                            imageBytes.length
-                    )
-
+                    .contentType(MediaType.parseMediaType(contentType))
+                    .contentLength(imageBytes.length)
                     .body(resource);
-
 
         } catch (Exception e) {
 

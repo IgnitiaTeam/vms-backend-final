@@ -13,7 +13,7 @@ import com.resend.core.exception.ResendException;
 import com.resend.services.emails.model.CreateEmailOptions;
 import com.resend.services.emails.model.CreateEmailResponse;
 
-import jakarta.mail.internet.MimeMessage;
+//import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -22,7 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ResendEmailService {
 
-	private final JavaMailSender mailSender;
+//	private final JavaMailSender mailSender;
     private final Resend resend;
     private final EncryptionService encryptionService;
 

@@ -157,4 +157,11 @@ public interface VisitorMeetingRepository
             Long employeeMeetingId,
             String mobileNo
     );
+    
+    Optional<VisitorMeeting>
+    findFirstByMobileNoOrderByMeetingIdDesc(
+            String mobileNo
+    );
+
+    
 }
