@@ -32,7 +32,7 @@ public class VisitorMeetingService {
     private final VisitorRepository visitorRepo;
     private final EmployeeRepository employeeRepo;
 //    private final EmailService emailService;
-    private final ResendEmailService resendEmailService;
+    private final EmailService EmailService;
     
     @Autowired
     private EncryptionService encryptionService;
@@ -43,11 +43,11 @@ public class VisitorMeetingService {
     public VisitorMeetingService(VisitorMeetingRepository meetingRepo,
                                   VisitorRepository visitorRepo,
                                   EmployeeRepository employeeRepo,
-                                  ResendEmailService resendEmailService) {
+                                  EmailService EmailService) {
         this.meetingRepo = meetingRepo;
         this.visitorRepo = visitorRepo;
         this.employeeRepo = employeeRepo;
-        this.resendEmailService = resendEmailService;
+        this.EmailService = EmailService;
     }
 
     @Transactional
@@ -341,7 +341,7 @@ public class VisitorMeetingService {
         String registeredDate =
                 String.valueOf(m.getRequestedMeetingDate());
 
-        resendEmailService.sendHostApprovalEmail(
+        EmailService.sendHostApprovalEmail(
                 host.getEmailId(),
                 visitorName,
                 hostName,
@@ -402,7 +402,7 @@ public class VisitorMeetingService {
                             : ""))
                     .trim();
 
-    resendEmailService.sendHostApprovedEmail(
+    EmailService.sendHostApprovedEmail(
             host.getEmailId(),
             visitorName,
             hostName,
@@ -432,7 +432,7 @@ public class VisitorMeetingService {
                 .map(e -> (e.getFirstName() + " " + (e.getLastName() != null ? e.getLastName() : "")).trim())
                 .orElse("your host");
 
-        resendEmailService.sendVisitorStatusEmail(
+        EmailService.sendVisitorStatusEmail(
                 v.getEmail(), visitorName, hostName, statusLabel, statusColor,
                 String.valueOf(m.getApprovedMeetingDate() != null ? m.getApprovedMeetingDate() : m.getRequestedMeetingDate()),
                 String.valueOf(m.getApprovedMeetingTime() != null ? m.getApprovedMeetingTime() : m.getRequestedMeetingTime()),

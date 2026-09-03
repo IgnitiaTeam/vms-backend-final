@@ -39,7 +39,7 @@ public class EmployeeMeetingService {
     private final EmployeeMeetingParticipantRepository participantRepository;
     private final VisitorMeetingRepository visitorMeetingRepository;
 //    private final EmailService emailService;
-    private final ResendEmailService resendEmailService;
+    private final EmailService EmailService;
     
     private final EncryptionService encryptionService;
     private final QrCodeService qrCodeService;
@@ -167,7 +167,7 @@ public class EmployeeMeetingService {
         for (EmployeeMeetingParticipant participant
                 : meeting.getParticipants()) {
 
-        	resendEmailService.sendParticipantInviteEmail(
+        	EmailService.sendParticipantInviteEmail(
                     participant.getParticipantEmail(),
                     participant.getParticipantName(),
                     organizerName,
@@ -367,7 +367,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-        	resendEmailService.sendVisitorStatusEmail(
+        	EmailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
@@ -390,7 +390,7 @@ public String respondToInvitation(
         // EMAIL TO PARTICIPANT
         // ----------------------------------------------------
 
-        resendEmailService.sendHostApprovedEmail(
+        EmailService.sendHostApprovedEmail(
                 participant.getParticipantEmail(),
                 organizerName,
                 participant.getParticipantName(),
@@ -411,7 +411,7 @@ public String respondToInvitation(
                 && organizer.getEmailId() != null
                 && !organizer.getEmailId().isBlank()) {
 
-        	resendEmailService.sendVisitorStatusEmail(
+        	EmailService.sendVisitorStatusEmail(
                     organizer.getEmailId(),
                     organizerName,
                     participant.getParticipantName(),
