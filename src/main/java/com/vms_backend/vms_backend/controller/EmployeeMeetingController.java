@@ -56,25 +56,34 @@ public class EmployeeMeetingController {
     }
 
     // Called by the participant-response Angular page
-    @PostMapping("/participant-response")
-    public ResponseEntity<MeetingResponse> respondToInvitation(
-            @RequestBody ParticipantResponseDTO request) {
+   @PostMapping("/participant-response")
+public ResponseEntity<MeetingResponse> respondToInvitation(
+        @RequestBody ParticipantResponseDTO request) {
 
-        try {
-            String message = employeeMeetingService
-                    .respondToInvitation(request.getMeetingId(), request.getMobileNo(), request.getAction());
+    try {
 
-            return ResponseEntity.ok(new MeetingResponse(true, message));
+        String message = employeeMeetingService.respondToInvitation(
+                request.getMeetingId(),
+                request.getMobileNo(),
+                request.getAction()
+        );
 
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(new MeetingResponse(false, e.getMessage()));
+        return ResponseEntity.ok(
+                new MeetingResponse(true, message)
+        );
 
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(new MeetingResponse(false, "Unable to process your response"));
-        }
+    } catch (RuntimeException e) {
+
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new MeetingResponse(false, e.getMessage()));
+
+    } catch (Exception e) {
+
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new MeetingResponse(false,
+                        "Unable to process your response"));
     }
+}
 
     // Called by the participant-response Angular page to load the details card
     @GetMapping("/participant-response")

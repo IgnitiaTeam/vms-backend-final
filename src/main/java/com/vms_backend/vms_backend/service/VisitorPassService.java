@@ -8,6 +8,8 @@ import com.vms_backend.vms_backend.repository.EmployeeRepository;
 import com.vms_backend.vms_backend.repository.VisitorMeetingRepository;
 import com.vms_backend.vms_backend.repository.VisitorRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +29,11 @@ public class VisitorPassService {
     private final EncryptionService encryptionService;
     private final QrCodeService qrCodeService;
 
-    private final String frontendUrl =
-            "YOUR_FRONTEND_URL";
- 
+//    private final String frontendUrl =
+//            "YOUR_FRONTEND_URL";
+    @Value("${app.frontend-url}")
+    private String frontendUrl;
+    
     @Transactional(readOnly = true)
     public VisitorPassResponse getVisitorPass(
             Integer meetingId) {
@@ -38,17 +42,14 @@ public class VisitorPassService {
         // Find approved meeting
         // -----------------------------------------------------
 
-        VisitorMeeting meeting =
-                meetingRepo.findByMeetingIdAndAcceptFlag(
-                        meetingId,
-                        "Y"
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Approved meeting not found"
-                        )
-                );
-
+    	 VisitorMeeting meeting =
+    	            meetingRepo.findByMeetingIdAndAcceptFlag(meetingId, "Y")
+    	                    .or(() -> meetingRepo.findByMeetingIdAndAcceptFlag(meetingId, "H"))
+    	                    .orElseThrow(() ->
+    	                            new RuntimeException(
+    	                                    "Gate pass not available for this meeting"
+    	                            )
+    	                    );
 
         // -----------------------------------------------------
         // Find visitor

@@ -15,14 +15,28 @@ public class WebConfig {
 
             @Override
             public void addCorsMappings(CorsRegistry registry) {
-            	
+
                 registry.addMapping("/**")
-                        .allowedOrigins("http://localhost:4200","http://172.16.1.35:4200","https://vms-frontend-production-1b50.up.railway.app/",
-                        		"http://172.16.1.35:8080")
-                        .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                        .allowedOrigins(
+                        		"https://ai.ignitiainfotech.com",
+                                "http://localhost:4200",
+                                "http://172.16.1.40:4200",
+                                "https://vms-frontend-production-1b50.up.railway.app",
+                                "http://172.16.1.40:8080",
+                                "http://148.66.156.126:8080",
+                                "http://172.16.1.34:4200",
+                                "http://172.16.1.34:8080"
+                        )
+                        .allowedMethods(
+                                "GET",
+                                "POST",
+                                "PUT",
+                                "PATCH",
+                                "DELETE",
+                                "OPTIONS"
+                        )
                         .allowedHeaders("*")
                         .allowCredentials(true);
-
             }
         };
     }

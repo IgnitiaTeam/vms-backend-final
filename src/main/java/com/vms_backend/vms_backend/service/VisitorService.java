@@ -12,6 +12,7 @@ import java.util.NoSuchElementException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.vms_backend.vms_backend.config.FileStorageConfig;
 import com.vms_backend.vms_backend.dto.VisitorCheckInRequest;
 import com.vms_backend.vms_backend.dto.VisitorCheckInResponse;
 import com.vms_backend.vms_backend.dto.VisitorRequest;
@@ -20,30 +21,35 @@ import com.vms_backend.vms_backend.entity.Visitors;
 import com.vms_backend.vms_backend.repository.VisitorHistoryRepository;
 import com.vms_backend.vms_backend.repository.VisitorRepository;
 
+
 @Service
 public class VisitorService {
 
-    private static final String UPLOAD_DIR = "D:\\uploadings";
+//    private static final String UPLOAD_DIR = "D:\\uploadings";
 
     private final VisitorRepository visitorRepo;
     private final VisitorHistoryRepository historyRepo;
     private final VisitorCheckInService visitorCheckInService;
+    private final FileStorageConfig fileStorageConfig;
 
     public VisitorService(
             VisitorRepository visitorRepo,
             VisitorHistoryRepository historyRepo,
-            VisitorCheckInService visitorCheckInService) {
+            VisitorCheckInService visitorCheckInService,
+            FileStorageConfig fileStorageConfig) {
 
         this.visitorRepo = visitorRepo;
         this.historyRepo = historyRepo;
         this.visitorCheckInService = visitorCheckInService;
+        this.fileStorageConfig = fileStorageConfig;
     }
     
     private String savePhoto(String mobileNo, String dataUrl) {
         if (dataUrl == null || dataUrl.isBlank()) return null;
 
         try {
-            Path dir = Paths.get(UPLOAD_DIR);
+//            Path dir = Paths.get(UPLOAD_DIR);
+        	Path dir = Paths.get(fileStorageConfig.getUploadDir());
             if (!Files.exists(dir)) {
                 Files.createDirectories(dir);
             }

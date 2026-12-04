@@ -33,129 +33,195 @@ public class VisitorCheckInService {
     // SEARCH VISITOR BY MOBILE NUMBER
     // =========================================================
 
+//    public VisitorCheckInResponse searchVisitor(String mobileNo) {
+//
+//    // -----------------------------------------
+//    // Validate mobile number
+//    // -----------------------------------------
+//
+//    if (mobileNo == null || mobileNo.trim().isEmpty()) {
+//        throw new RuntimeException(
+//                "Mobile number is required"
+//        );
+//    }
+//
+//    mobileNo = mobileNo.trim();
+//
+//
+//    // -----------------------------------------
+//    // Find visitor
+//    // -----------------------------------------
+//
+//    Visitors visitor = visitorsRepository
+//            .findById(mobileNo)
+//            .orElseThrow(() ->
+//                    new RuntimeException(
+//                            "Visitor not found"
+//                    )
+//            );
+//
+//
+//    // -----------------------------------------
+//    // Find accepted meeting for today
+//    // -----------------------------------------
+//
+//    LocalDate today = LocalDate.now();
+//
+//    List<VisitorMeeting> meetings =
+//            visitorMeetingRepository
+//                    .findAcceptedMeetingsForToday(
+//                            mobileNo,
+//                            today
+//                    );
+//
+//
+//    if (meetings.isEmpty()) {
+//        throw new RuntimeException(
+//                "No accepted meeting found for today"
+//        );
+//    }
+//
+//
+//    // -----------------------------------------
+//    // Select meeting
+//    // -----------------------------------------
+//
+//    VisitorMeeting meeting = meetings.get(0);
+//
+//
+//    // -----------------------------------------
+//    // Validate approved meeting time
+//    // -----------------------------------------
+//
+//    if (meeting.getApprovedMeetingTime() == null) {
+//        throw new RuntimeException(
+//                "Approved meeting time is not available"
+//        );
+//    }
+//
+//
+//    // -----------------------------------------
+//    // CHECK-IN TIME WINDOW
+//    //
+//    // Allowed:
+//    // 15 minutes before approved time
+//    // up to 15 minutes after approved time
+//    // -----------------------------------------
+//
+//    LocalTime approvedTime =
+//            meeting.getApprovedMeetingTime();
+//
+//    LocalTime checkInStartTime =
+//            approvedTime.minusMinutes(15);
+//
+//    LocalTime checkInEndTime =
+//            approvedTime.plusMinutes(15);
+//
+//    LocalTime currentTime =
+//            LocalTime.now();
+//
+//
+//    // -----------------------------------------
+//    // CHECK-IN WINDOW EXPIRED
+//    // -----------------------------------------
+//
+//    if (currentTime.isAfter(checkInEndTime)) {
+//
+//        throw new RuntimeException(
+//                "Check-in time has expired. "
+//                + "Please reschedule the meeting again."
+//        );
+//    }
+//
+//
+//    // -----------------------------------------
+//    // CHECK-IN WINDOW NOT STARTED
+//    // -----------------------------------------
+//
+//    if (currentTime.isBefore(checkInStartTime)) {
+//
+//        throw new RuntimeException(
+//                "Check-in is allowed only 15 minutes "
+//                + "before the approved meeting time."
+//        );
+//    }
+//
+//
+//    // -----------------------------------------
+//    // CURRENT TIME IS WITHIN CHECK-IN WINDOW
+//    // -----------------------------------------
+//
+//    return buildResponse(
+//            visitor,
+//            meeting
+//    );
+//}
+    
     public VisitorCheckInResponse searchVisitor(String mobileNo) {
 
-    // -----------------------------------------
-    // Validate mobile number
-    // -----------------------------------------
+        // -----------------------------------------
+        // Validate mobile number
+        // -----------------------------------------
 
-    if (mobileNo == null || mobileNo.trim().isEmpty()) {
-        throw new RuntimeException(
-                "Mobile number is required"
-        );
-    }
-
-    mobileNo = mobileNo.trim();
-
-
-    // -----------------------------------------
-    // Find visitor
-    // -----------------------------------------
-
-    Visitors visitor = visitorsRepository
-            .findById(mobileNo)
-            .orElseThrow(() ->
-                    new RuntimeException(
-                            "Visitor not found"
-                    )
+        if (mobileNo == null || mobileNo.trim().isEmpty()) {
+            throw new RuntimeException(
+                    "Mobile number is required"
             );
+        }
+
+        mobileNo = mobileNo.trim();
 
 
-    // -----------------------------------------
-    // Find accepted meeting for today
-    // -----------------------------------------
+        // -----------------------------------------
+        // Find visitor
+        // -----------------------------------------
 
-    LocalDate today = LocalDate.now();
+        Visitors visitor = visitorsRepository
+                .findById(mobileNo)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Visitor not found"
+                        )
+                );
 
-    List<VisitorMeeting> meetings =
-            visitorMeetingRepository
-                    .findAcceptedMeetingsForToday(
-                            mobileNo,
-                            today
-                    );
+
+        // -----------------------------------------
+        // Find accepted meeting for today
+        // -----------------------------------------
+
+        LocalDate today = LocalDate.now();
+
+        List<VisitorMeeting> meetings =
+                visitorMeetingRepository
+                        .findAcceptedMeetingsForToday(
+                                mobileNo,
+                                today
+                        );
 
 
-    if (meetings.isEmpty()) {
-        throw new RuntimeException(
-                "No accepted meeting found for today"
+        if (meetings.isEmpty()) {
+            throw new RuntimeException(
+                    "No accepted meeting found for today"
+            );
+        }
+
+
+        // -----------------------------------------
+        // Select meeting
+        // -----------------------------------------
+
+        VisitorMeeting meeting = meetings.get(0);
+
+
+        // -----------------------------------------
+        // Build response
+        // -----------------------------------------
+
+        return buildResponse(
+                visitor,
+                meeting
         );
     }
-
-
-    // -----------------------------------------
-    // Select meeting
-    // -----------------------------------------
-
-    VisitorMeeting meeting = meetings.get(0);
-
-
-    // -----------------------------------------
-    // Validate approved meeting time
-    // -----------------------------------------
-
-    if (meeting.getApprovedMeetingTime() == null) {
-        throw new RuntimeException(
-                "Approved meeting time is not available"
-        );
-    }
-
-
-    // -----------------------------------------
-    // CHECK-IN TIME WINDOW
-    //
-    // Allowed:
-    // 15 minutes before approved time
-    // up to 15 minutes after approved time
-    // -----------------------------------------
-
-    LocalTime approvedTime =
-            meeting.getApprovedMeetingTime();
-
-    LocalTime checkInStartTime =
-            approvedTime.minusMinutes(15);
-
-    LocalTime checkInEndTime =
-            approvedTime.plusMinutes(15);
-
-    LocalTime currentTime =
-            LocalTime.now();
-
-
-    // -----------------------------------------
-    // CHECK-IN WINDOW EXPIRED
-    // -----------------------------------------
-
-    if (currentTime.isAfter(checkInEndTime)) {
-
-        throw new RuntimeException(
-                "Check-in time has expired. "
-                + "Please reschedule the meeting again."
-        );
-    }
-
-
-    // -----------------------------------------
-    // CHECK-IN WINDOW NOT STARTED
-    // -----------------------------------------
-
-    if (currentTime.isBefore(checkInStartTime)) {
-
-        throw new RuntimeException(
-                "Check-in is allowed only 15 minutes "
-                + "before the approved meeting time."
-        );
-    }
-
-
-    // -----------------------------------------
-    // CURRENT TIME IS WITHIN CHECK-IN WINDOW
-    // -----------------------------------------
-
-    return buildResponse(
-            visitor,
-            meeting
-    );
-}
 
     // =========================================================
 // API 2

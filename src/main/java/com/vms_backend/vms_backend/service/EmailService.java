@@ -636,7 +636,8 @@ public class EmailService {
         String mobileNo) throws Exception {
     	
         // Create payload
-        String payload = "hostId=" + hostId + "&mobileNo=" + mobileNo;
+    	String payload = "hostId=" + hostId;
+//        String payload = "hostId=" + hostId + "&mobileNo=" + mobileNo;
         
         String encryptedData = encryptionService.encrypt(payload);
         

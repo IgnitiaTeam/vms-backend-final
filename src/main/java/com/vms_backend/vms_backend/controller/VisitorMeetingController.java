@@ -4,7 +4,14 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import com.vms_backend.vms_backend.dto.VisitorMeetingApprovalRequest;
 import com.vms_backend.vms_backend.dto.VisitorMeetingRequest;
@@ -12,7 +19,8 @@ import com.vms_backend.vms_backend.dto.VisitorMeetingResponse;
 import com.vms_backend.vms_backend.entity.VisitorMeeting;
 import com.vms_backend.vms_backend.service.EncryptionService;
 import com.vms_backend.vms_backend.service.VisitorMeetingService;
-import com.vms_backend.vms_backend.util.TokenUtil;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api/meetings")
@@ -47,8 +55,8 @@ public class VisitorMeetingController {
 
     @PutMapping("/{meetingId}/approve")
     public VisitorMeeting approve(@PathVariable Integer meetingId,
-                                   @RequestBody(required = false) VisitorMeetingApprovalRequest req) {
-        return meetingService.approve(meetingId, req != null ? req : new VisitorMeetingApprovalRequest());
+                                   @RequestBody(required = false) VisitorMeetingApprovalRequest req,HttpServletRequest request) {
+        return meetingService.approve(meetingId, req != null ? req : new VisitorMeetingApprovalRequest(),request);
     }
 
     @PutMapping("/{meetingId}/reject")
@@ -56,10 +64,16 @@ public class VisitorMeetingController {
         return meetingService.reject(meetingId);
     }
 
+//    @PutMapping("/{meetingId}/hold")
+//    public VisitorMeeting hold(@PathVariable Integer meetingId,
+//                                @RequestBody(required = false) VisitorMeetingApprovalRequest req,HttpServletRequest request) {
+//        return meetingService.hold(meetingId, req != null ? req : new VisitorMeetingApprovalRequest());
+//    }
     @PutMapping("/{meetingId}/hold")
     public VisitorMeeting hold(@PathVariable Integer meetingId,
-                                @RequestBody(required = false) VisitorMeetingApprovalRequest req) {
-        return meetingService.hold(meetingId, req != null ? req : new VisitorMeetingApprovalRequest());
+                                @RequestBody(required = false) VisitorMeetingApprovalRequest req,
+                                HttpServletRequest request) {
+        return meetingService.hold(meetingId, req != null ? req : new VisitorMeetingApprovalRequest(), request);
     }
 
     @GetMapping("/latest")
@@ -95,109 +109,83 @@ public class VisitorMeetingController {
 //            return ResponseEntity.badRequest().build();
 //        }
 //    }
-    
-    @GetMapping("/resolve")
-    public ResponseEntity<VisitorMeetingResponse> resolve(
-            @RequestParam String token) {
+   @GetMapping("/resolve")
+public ResponseEntity<?> resolveToken(@RequestParam("token") String token) {
 
-        try {
+    System.out.println("====================================");
+    System.out.println("TOKEN RECEIVED: " + token);
 
-            // Decrypt token
-            String payload = encryptionService.decrypt(token);
+    try {
 
-            // Example:
-            // payload = hostId=123&mobileNo=9876543210
+        String decryptedData = encryptionService.decrypt(token);
 
-            String[] params = payload.split("&");
+        System.out.println("DECRYPTED DATA: " + decryptedData);
 
-            String hostId = params[0].split("=", 2)[1];
-            String mobileNo = params[1].split("=", 2)[1];
+        String hostId = null;
 
-            return meetingService
-                    .getLatestRequest(hostId, mobileNo)
-                    .map(ResponseEntity::ok)
-                    .orElseGet(() -> ResponseEntity.notFound().build());
+        for (String part : decryptedData.split("&")) {
 
-        } catch (Exception e) {
+            String[] pair = part.split("=", 2);
 
-            e.printStackTrace();
-
-            return ResponseEntity.badRequest().build();
+            if (pair.length == 2 && "hostId".equals(pair[0])) {
+                hostId = pair[1];
+            }
         }
+
+        System.out.println("HOST ID: " + hostId);
+
+        if (hostId == null || hostId.isBlank()) {
+
+            System.out.println("HOST ID NOT FOUND");
+
+            return ResponseEntity.badRequest()
+                    .body("Invalid token: hostId missing");
+        }
+
+        List<VisitorMeetingResponse> requests =
+                meetingService.getRequestsForHost(hostId);
+
+        System.out.println("REQUEST COUNT: " + requests.size());
+
+        return ResponseEntity.ok(requests);
+
+    } catch (Exception e) {
+
+        System.err.println("TOKEN RESOLVE ERROR:");
+        e.printStackTrace();
+
+        return ResponseEntity.badRequest()
+                .body("Invalid or expired token: " + e.getMessage());
     }
 }
-//package com.vms_backend.vms_backend.controller;
+    
+//    @GetMapping("/resolve")
+//    public ResponseEntity<VisitorMeetingResponse> resolve(
+//            @RequestParam String token) {
 //
-//import java.util.List;
+//        try {
 //
-//import org.springframework.http.ResponseEntity;
-//import org.springframework.web.bind.annotation.*;
+//            // Decrypt token
+//            String payload = encryptionService.decrypt(token);
 //
-//import com.vms_backend.vms_backend.dto.VisitorMeetingApprovalRequest;
-//import com.vms_backend.vms_backend.dto.VisitorMeetingRequest;
-//import com.vms_backend.vms_backend.dto.VisitorMeetingResponse;
-//import com.vms_backend.vms_backend.entity.VisitorMeeting;
-//import com.vms_backend.vms_backend.service.VisitorMeetingService;
+//            // Example:
+//            // payload = hostId=123&mobileNo=9876543210
 //
-//@RestController
-//@RequestMapping("/api/meetings")
-//public class VisitorMeetingController {
+//            String[] params = payload.split("&");
 //
-//    private final VisitorMeetingService meetingService;
+//            String hostId = params[0].split("=", 2)[1];
+//            String mobileNo = params[1].split("=", 2)[1];
 //
-//    public VisitorMeetingController(VisitorMeetingService meetingService) {
-//        this.meetingService = meetingService;
+//            return meetingService
+//                    .getLatestRequest(hostId, mobileNo)
+//                    .map(ResponseEntity::ok)
+//                    .orElseGet(() -> ResponseEntity.notFound().build());
+//
+//        } catch (Exception e) {
+//
+//            e.printStackTrace();
+//
+//            return ResponseEntity.badRequest().build();
+//        }
 //    }
-//
-//    // Called by the visitor form after a visitor is saved
-//    @PostMapping
-//    public VisitorMeeting create(@RequestBody VisitorMeetingRequest req) {
-//        return meetingService.createRequest(req);
-//    }
-//
-//    // Admin/host-approval page: all requests across all hosts
-//    @GetMapping
-//    public List<VisitorMeetingResponse> getAll() {
-//        return meetingService.getAllRequests();
-//    }
-//
-//    // If a specific host logs in and should only see their own requests
-//    @GetMapping("/host/{hostId}")
-//    public List<VisitorMeetingResponse> getForHost(@PathVariable String hostId) {
-//        return meetingService.getRequestsForHost(hostId);
-//    }
-//
-//    @PutMapping("/{meetingId}/approve")
-//    public VisitorMeeting approve(@PathVariable Integer meetingId,
-//                                   @RequestBody(required = false) VisitorMeetingApprovalRequest req) {
-//        return meetingService.approve(meetingId, req != null ? req : new VisitorMeetingApprovalRequest());
-//    }
-//
-//    @PutMapping("/{meetingId}/reject")
-//    public VisitorMeeting reject(@PathVariable Integer meetingId) {
-//        return meetingService.reject(meetingId);
-//    }
-//    @PutMapping("/{meetingId}/hold")
-//    public VisitorMeeting hold(@PathVariable Integer meetingId,
-//                                @RequestBody(required = false) VisitorMeetingApprovalRequest req) {
-//        return meetingService.hold(meetingId, req != null ? req : new VisitorMeetingApprovalRequest());
-//    }
-//    @GetMapping("/latest")
-//    public ResponseEntity<VisitorMeetingResponse> getLatest(
-//            @RequestParam String hostId,
-//            @RequestParam String mobileNo) {
-//        return meetingService.getLatestRequest(hostId, mobileNo)
-//                .map(ResponseEntity::ok)
-//                .orElseGet(() -> ResponseEntity.notFound().build());
-//    }
-// 
-//    // Called for a bare ?hostId=EMP001 link — finds that host's single most
-//    // recent request (any visitor) so the frontend can redirect into the
-//    // encrypted hostId+mobileNo token for that record.
-//    @GetMapping("/host/{hostId}/latest")
-//    public ResponseEntity<VisitorMeetingResponse> getLatestForHost(@PathVariable String hostId) {
-//        return meetingService.getLatestRequestForHost(hostId)
-//                .map(ResponseEntity::ok)
-//                .orElseGet(() -> ResponseEntity.notFound().build());
-//    }
-//}
+}
